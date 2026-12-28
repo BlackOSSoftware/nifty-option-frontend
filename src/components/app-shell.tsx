@@ -1,19 +1,20 @@
 "use client";
 
-import { ChartColumnBig, LayoutDashboard, LogOut, Menu, Settings, X, type LucideIcon } from "lucide-react";
+import { LayoutDashboard, LogOut, Menu, Settings, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Brand } from "@/components/brand";
+import { ANALYSIS_SECTIONS } from "@/components/market/sections";
 import { Spinner } from "@/components/ui/spinner";
 
 type NavItem = { href: string; label: string; icon: LucideIcon };
 
-const NAV_ITEMS: NavItem[] = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/constituents", label: "Constituents", icon: ChartColumnBig },
-  { href: "/settings", label: "Settings", icon: Settings },
+const NAV_GROUPS: { label?: string; items: NavItem[] }[] = [
+  { items: [{ href: "/dashboard", label: "Dashboard", icon: LayoutDashboard }] },
+  { label: "Analysis", items: ANALYSIS_SECTIONS },
+  { label: "Account", items: [{ href: "/settings", label: "Settings", icon: Settings }] },
 ];
 
 function initials(name: string) {
@@ -29,27 +30,34 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Main">
-      <ul className="space-y-1">
-        {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
-          const active = pathname === href || pathname.startsWith(`${href}/`);
-          return (
-            <li key={href}>
-              <Link
-                href={href}
-                onClick={onNavigate}
-                aria-current={active ? "page" : undefined}
-                className={`flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 ${
-                  active ? "bg-primary/10 text-primary" : "text-muted hover:bg-surface-2 hover:text-foreground"
-                }`}
-              >
-                <Icon className="size-[18px] shrink-0" aria-hidden />
-                {label}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+    <nav aria-label="Main" className="space-y-5">
+      {NAV_GROUPS.map((group, gi) => (
+        <div key={group.label ?? gi}>
+          {group.label && (
+            <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted/80">{group.label}</p>
+          )}
+          <ul className="space-y-1">
+            {group.items.map(({ href, label, icon: Icon }) => {
+              const active = pathname === href || pathname.startsWith(`${href}/`);
+              return (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    onClick={onNavigate}
+                    aria-current={active ? "page" : undefined}
+                    className={`flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 ${
+                      active ? "bg-primary/10 text-primary" : "text-muted hover:bg-surface-2 hover:text-foreground"
+                    }`}
+                  >
+                    <Icon className="size-[18px] shrink-0" aria-hidden />
+                    {label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
     </nav>
   );
 }

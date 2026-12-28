@@ -1,12 +1,14 @@
 "use client";
 
-import { Calendar, ChartCandlestick, Mail, User } from "lucide-react";
+import { ArrowRight, Calendar, Mail, User } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import dashboardBannerLight from "@/assets/dashboard-banner-light.jpg";
 import dashboardBanner from "@/assets/dashboard-banner.jpg";
 import { useAuth } from "@/components/auth/auth-provider";
 // import { ConstituentsSection } from "@/components/market/constituents-section";
+import { ANALYSIS_SECTIONS } from "@/components/market/sections";
 import { ObjectiveHighlight } from "@/components/objective-highlight";
 
 const dateFormat = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" });
@@ -88,14 +90,29 @@ export function DashboardView() {
           </dl>
         </section>
 
-        <section className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-surface/50 p-8 text-center md:col-span-3">
-          <span className="grid size-12 place-items-center rounded-full bg-primary/10 text-primary">
-            <ChartCandlestick className="size-6" aria-hidden />
-          </span>
-          <h2 className="font-semibold">Market dashboard coming soon</h2>
-          <p className="max-w-sm text-sm text-muted">
-            Option chain OI, futures buildup, Greeks and trade signals will appear here.
-          </p>
+        <section className="rounded-xl border border-border bg-surface p-5 md:col-span-3">
+          <h2 className="text-sm font-semibold">Analysis sections</h2>
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+            {ANALYSIS_SECTIONS.map(({ href, label, icon: Icon, description }) => (
+              <li key={href}>
+                <Link
+                  href={href}
+                  className="group flex h-full items-start gap-3 rounded-lg border border-border p-3 transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+                >
+                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                    <Icon className="size-4" aria-hidden />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-1 text-sm font-medium">
+                      {label}
+                      <ArrowRight className="size-3.5 text-muted opacity-0 transition-opacity group-hover:opacity-100" aria-hidden />
+                    </span>
+                    <span className="block text-xs text-muted">{description}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
       </div>
     </div>

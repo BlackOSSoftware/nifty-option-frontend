@@ -103,7 +103,7 @@ function StatusPill({ data }: { data: ConstituentsSnapshot }) {
 
 function Card({ children, className = "", flush = false }: { children: ReactNode; className?: string; flush?: boolean }) {
   return (
-    <div className={`rounded-xl border border-border bg-surface ${flush ? "" : "p-4 sm:p-5"} ${className}`}>{children}</div>
+    <div className={`min-w-0 rounded-xl border border-border bg-surface ${flush ? "" : "p-4 sm:p-5"} ${className}`}>{children}</div>
   );
 }
 
@@ -125,10 +125,10 @@ function Overview({ data }: { data: ConstituentsSnapshot }) {
   const totalWeight = breadth.advanceWeight + breadth.declineWeight;
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
       <Card>
         <p className="text-xs font-medium text-muted">NIFTY 50</p>
-        <p className="mt-2 text-2xl font-semibold tabular-nums tracking-tight">{formatNumber(index.ltp)}</p>
+        <p className="mt-2 text-xl font-semibold tabular-nums tracking-tight sm:text-2xl">{formatNumber(index.ltp)}</p>
         <p className={`mt-1 flex items-center gap-1.5 text-sm font-medium tabular-nums ${toneClass(index.change)}`}>
           <IndexTrend className="size-4" aria-hidden />
           {formatSigned(index.change)} ({formatSigned(index.changePct, "%")})
@@ -138,7 +138,7 @@ function Overview({ data }: { data: ConstituentsSnapshot }) {
 
       <Card>
         <p className="text-xs font-medium text-muted">Market breadth</p>
-        <p className="mt-2 text-2xl font-semibold tabular-nums tracking-tight">
+        <p className="mt-2 text-xl font-semibold tabular-nums tracking-tight sm:text-2xl">
           <span className="text-success">{breadth.advances}</span>
           <span className="mx-1.5 text-muted">/</span>
           <span className="text-danger">{breadth.declines}</span>
@@ -157,7 +157,7 @@ function Overview({ data }: { data: ConstituentsSnapshot }) {
 
       <Card>
         <p className="text-xs font-medium text-muted">Weighted breadth</p>
-        <p className="mt-2 text-2xl font-semibold tabular-nums tracking-tight">
+        <p className="mt-2 text-xl font-semibold tabular-nums tracking-tight sm:text-2xl">
           {totalWeight === 0 ? "—" : `${((breadth.advanceWeight / totalWeight) * 100).toFixed(1)}%`}
         </p>
         <div className="mt-3">
@@ -177,7 +177,7 @@ function Overview({ data }: { data: ConstituentsSnapshot }) {
           <p className="text-xs font-medium text-muted">Net index impact</p>
           <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${bias.className}`}>{bias.label}</span>
         </div>
-        <p className={`mt-2 text-2xl font-semibold tabular-nums tracking-tight ${toneClass(data.netContribution)}`}>
+        <p className={`mt-2 text-xl font-semibold tabular-nums tracking-tight sm:text-2xl ${toneClass(data.netContribution)}`}>
           {formatSigned(data.netContribution)}
           <span className="ml-1 text-sm font-medium text-muted">pts</span>
         </p>
@@ -369,7 +369,7 @@ function ConnectUpstox({ expired }: { expired: boolean }) {
 function SectionSkeleton() {
   return (
     <div className="space-y-4" aria-busy="true" aria-label="Loading constituents">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {Array.from({ length: 4 }, (_, i) => (
           <div key={i} className="h-36 animate-pulse rounded-xl border border-border bg-surface" />
         ))}
