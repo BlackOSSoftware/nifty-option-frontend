@@ -4,6 +4,8 @@ export type User = {
   id: string;
   name: string;
   email: string;
+  /** 10-digit mobile number without the +91 prefix. */
+  phone?: string | null;
   isAdmin: boolean;
   createdAt: string;
 };
@@ -128,6 +130,15 @@ export async function authedRequest<T>(path: string, options: Omit<RequestOption
 
 export const getMe = () => authedRequest<{ user: User }>("/api/auth/me");
 
+export type UpdateProfileInput = { name: string; phone: string };
+export type ChangePasswordInput = { currentPassword: string; newPassword: string };
+
+export const updateProfile = (input: UpdateProfileInput) =>
+  authedRequest<{ user: User }>("/api/auth/me", { method: "PATCH", body: input });
+
+export const changePassword = (input: ChangePasswordInput) =>
+  authedRequest<void>("/api/auth/change-password", { method: "POST", body: input });
+
 export type ConstituentRow = {
   symbol: string;
   name: string;
@@ -163,6 +174,7 @@ export type UpstoxStatus = {
   expired: boolean;
   oauthConfigured: boolean;
   demoData: boolean;
+  canReconnect?: boolean;
 };
 
 export const getConstituents = () => authedRequest<ConstituentsSnapshot>("/api/market/constituents");

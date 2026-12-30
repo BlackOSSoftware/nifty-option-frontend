@@ -62,6 +62,7 @@ export function UpstoxSettings() {
   }
 
   const isAdmin = user?.isAdmin ?? false;
+  const envTokenLasting = status ? !(status.canReconnect ?? status.source !== "analytics_token") : false;
 
   return (
     <section className="rounded-xl border border-border bg-surface p-5 sm:p-6">
@@ -81,7 +82,7 @@ export function UpstoxSettings() {
         ) : (
           <div className="flex flex-col gap-4 rounded-lg border border-border p-4 sm:flex-row sm:items-center sm:justify-between">
             <ConnectionSummary status={status} />
-            {isAdmin && status.source !== "analytics_token" && (
+            {isAdmin && !envTokenLasting && (
               <div className="flex shrink-0 gap-2">
                 {status.source === "oauth" && (
                   <Button variant="outline" onClick={disconnect} loading={busy === "disconnect"} disabled={busy !== null}>
@@ -91,14 +92,14 @@ export function UpstoxSettings() {
                 )}
                 <Button onClick={connect} loading={busy === "connect"} disabled={busy !== null || !status.oauthConfigured}>
                   {busy !== "connect" && <Plug className="size-4" aria-hidden />}
-                  {status.source === "oauth" ? "Reconnect" : "Connect Upstox"}
+                  {status.source ? "Reconnect" : "Connect Upstox"}
                 </Button>
               </div>
             )}
           </div>
         )}
 
-        {status && isAdmin && !status.oauthConfigured && status.source !== "analytics_token" && (
+        {status && isAdmin && !status.oauthConfigured && !envTokenLasting && (
           <p className="text-xs text-muted">
             Add <code className="rounded bg-surface-2 px-1 py-0.5">UPSTOX_API_KEY</code>,{" "}
             <code className="rounded bg-surface-2 px-1 py-0.5">UPSTOX_API_SECRET</code> and{" "}
@@ -121,7 +122,9 @@ function ConnectionSummary({ status }: { status: api.UpstoxStatus }) {
   if (status.connected) {
     const detail =
       status.source === "analytics_token"
-        ? "Using the Upstox analytics token (read-only market data)."
+        ? `Using the Upstox token from the server configuration${
+            status.expiresAt ? ` · expires ${expiryFormat.format(new Date(status.expiresAt))}` : ""
+          }.`
         : `${status.accountName ? `${status.accountName} · ` : ""}expires ${status.expiresAt ? expiryFormat.format(new Date(status.expiresAt)) : "soon"}`;
     return (
       <div className="flex items-start gap-3">

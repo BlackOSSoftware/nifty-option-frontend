@@ -1,10 +1,10 @@
 "use client";
 
-import { RefreshCw } from "lucide-react";
+import { CloudOff, RefreshCw } from "lucide-react";
 import type { ReactNode } from "react";
 import { ErrorAlert } from "@/components/ui/alert";
 import type { ApiError } from "@/lib/api";
-import { formatIstTime } from "@/lib/format";
+import { formatIstTime, formatShortDate } from "@/lib/format";
 import type { FuturesBuildup, MarketWindow, OptionActivity } from "@/lib/market";
 
 export function Card({ children, className = "", flush = false }: { children: ReactNode; className?: string; flush?: boolean }) {
@@ -95,7 +95,28 @@ function WindowToggle({ value, onChange }: { value: MarketWindow; onChange: (w: 
   );
 }
 
-function StatusPill({ source, marketOpen }: { source: "live" | "demo"; marketOpen: boolean }) {
+/** The market data connection is managed by an admin, outside this app. */
+export const isFeedUnavailable = (error: ApiError | null) =>
+  error?.code === "UPSTOX_NOT_CONNECTED" || error?.code === "UPSTOX_TOKEN_EXPIRED";
+
+export const marketErrorMessage = (error: ApiError) =>
+  isFeedUnavailable(error) ? "Live market data is unavailable right now." : error.message;
+
+export function MarketDataUnavailable() {
+  return (
+    <Card className="flex flex-col items-center gap-3 border-dashed py-10 text-center">
+      <span className="grid size-12 place-items-center rounded-full bg-primary/10 text-primary">
+        <CloudOff className="size-6" aria-hidden />
+      </span>
+      <h2 className="font-semibold">Live market data is unavailable</h2>
+      <p className="max-w-md text-sm text-muted">
+        Please check back in a while. If this continues, contact your admin.
+      </p>
+    </Card>
+  );
+}
+
+function StatusPill({ source, marketOpen, date }: { source: "live" | "demo"; marketOpen: boolean; date?: string }) {
   if (source === "demo") {
     return (
       <span className="inline-flex h-9 items-center gap-2 rounded-lg bg-amber-500/10 px-3 text-xs font-medium text-amber-500 light:text-amber-600">
@@ -115,7 +136,7 @@ function StatusPill({ source, marketOpen }: { source: "live" | "demo"; marketOpe
   ) : (
     <span className="inline-flex h-9 items-center gap-2 rounded-lg bg-surface-2 px-3 text-xs font-medium text-muted">
       <span className="size-1.5 rounded-full bg-current" aria-hidden />
-      Market closed
+      Market closed{date ? ` · ${formatShortDate(date)}` : ""}
     </span>
   );
 }
@@ -130,7 +151,7 @@ type PageState<T> = {
 };
 
 /** Shared header, status, window toggle and loading/error states for every analysis section. */
-export function SectionPage<T extends { source: "live" | "demo"; marketOpen: boolean; asOf: string }>({
+export function SectionPage<T extends { source: "live" | "demo"; marketOpen: boolean; asOf: string; date?: string }>({
   section,
   title,
   description,
@@ -158,7 +179,7 @@ export function SectionPage<T extends { source: "live" | "demo"; marketOpen: boo
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {state.window && state.setWindow && <WindowToggle value={state.window} onChange={state.setWindow} />}
-          {data && <StatusPill source={data.source} marketOpen={data.marketOpen} />}
+          {data && <StatusPill source={data.source} marketOpen={data.marketOpen} date={data.date} />}
           {data && (
             <button
               type="button"
@@ -176,15 +197,16 @@ export function SectionPage<T extends { source: "live" | "demo"; marketOpen: boo
 
       {data ? (
         <div className={`space-y-4 transition-opacity ${refreshing ? "opacity-70" : ""}`}>
-          {error && <ErrorAlert message={`Showing the last update. ${error.message}`} />}
+          {error && <ErrorAlert message={`Showing the last update. ${marketErrorMessage(error)}`} />}
           {children(data)}
           {data.source === "demo" && (
             <p className="text-xs text-amber-500 light:text-amber-600">
-              These are simulated 5-minute snapshots for a sample session. Live numbers appear once the Upstox snapshot
-              worker is running.
+              These are simulated 5-minute snapshots for a sample session.
             </p>
           )}
         </div>
+      ) : isFeedUnavailable(error) ? (
+        <MarketDataUnavailable />
       ) : error ? (
         <div className="space-y-3">
           <ErrorAlert message={error.message} />

@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Moon, Sun, type LucideIcon } from "lucide-react";
-import { UpstoxSettings } from "@/components/market/upstox-settings";
+import { ProfileSettings } from "@/components/profile-settings";
 import { setTheme, useTheme, type Theme } from "@/lib/theme";
 
 type ThemeOption = {
@@ -58,9 +58,11 @@ export function SettingsView() {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Settings</h1>
-        <p className="text-sm text-muted">Manage your preferences and data connection.</p>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Profile</h1>
+        <p className="text-sm text-muted">Manage your account and preferences.</p>
       </div>
+
+      <ProfileSettings />
 
       <section className="rounded-xl border border-border bg-surface p-5 sm:p-6">
         <div className="mb-5 space-y-1">
@@ -111,8 +113,6 @@ export function SettingsView() {
           </div>
         </fieldset>
       </section>
-
-      <UpstoxSettings />
     </div>
   );
 }

@@ -31,6 +31,12 @@ export function GuestOnly({ children }: { children: ReactNode }) {
     if (status === "authenticated") router.replace(nextPathFromLocation());
   }, [status, router]);
 
-  if (status !== "unauthenticated") return <PageLoader />;
+  if (status !== "unauthenticated") {
+    return (
+      <div className="grid min-h-dvh place-items-center">
+        <PageLoader />
+      </div>
+    );
+  }
   return children;
 }

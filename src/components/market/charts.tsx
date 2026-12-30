@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type PointerEvent } from "react";
+import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { formatClock } from "@/lib/format";
 
 export const CHART_COLORS = {
@@ -87,8 +87,14 @@ export function LineChart({
   height = 240,
   formatLeft = (v) => v.toFixed(0),
   formatRight = (v) => v.toFixed(0),
+  fixedTicks,
   label,
+  animated = false,
 }: {
+  /** Draw the lines in from the left, with a soft fill and an end marker. */
+  animated?: boolean;
+  /** Fixed left-axis ticks, ascending. */
+  fixedTicks?: number[];
   times: string[];
   series: LineSeries[];
   height?: number;
@@ -98,6 +104,7 @@ export function LineChart({
 }) {
   const [ref, width] = useElementWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
+  const gradientId = useId();
   const hasRight = series.some((s) => s.axis === "right");
   const compact = width < 480;
   const pad = { left: compact ? 44 : 56, right: hasRight ? (compact ? 44 : 56) : 12, top: 10, bottom: 24 };
@@ -105,7 +112,9 @@ export function LineChart({
   const innerH = height - pad.top - pad.bottom;
   const n = times.length;
 
-  const left = niceScale(series.filter((s) => s.axis !== "right").flatMap((s) => s.values));
+  const left = fixedTicks?.length
+    ? { min: fixedTicks[0] ?? 0, max: fixedTicks.at(-1) ?? 1, ticks: fixedTicks }
+    : niceScale(series.filter((s) => s.axis !== "right").flatMap((s) => s.values));
   const right = niceScale(series.filter((s) => s.axis === "right").flatMap((s) => s.values));
   const x = (i: number) => pad.left + (n <= 1 ? innerW / 2 : (i / (n - 1)) * innerW);
   const y = (v: number, axis: "left" | "right" = "left") => {
@@ -114,7 +123,8 @@ export function LineChart({
   };
 
   const xTickCount = Math.max(2, Math.min(6, Math.floor(innerW / 90)));
-  const xTicks = n <= 1 ? [0] : Array.from({ length: xTickCount }, (_, i) => Math.round((i * (n - 1)) / (xTickCount - 1)));
+  const tickCount = Math.min(xTickCount, n);
+  const xTicks = n <= 1 ? [0] : Array.from({ length: tickCount }, (_, i) => Math.round((i * (n - 1)) / (tickCount - 1)));
 
   const onMove = (event: PointerEvent<SVGSVGElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -160,18 +170,41 @@ export function LineChart({
             {times[i] ? formatClock(times[i]) : ""}
           </text>
         ))}
-        {series.map((s) => (
-          <path
-            key={s.label}
-            d={s.values.map((v, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(v, s.axis).toFixed(1)}`).join("")}
-            fill="none"
-            stroke={s.color}
-            strokeWidth={2}
-            strokeDasharray={s.dashed ? "5 4" : undefined}
-            strokeLinejoin="round"
-            strokeLinecap="round"
-          />
-        ))}
+        <g className={animated ? "reveal-x" : undefined}>
+          {series.map((s, si) => {
+            const d = s.values.map((v, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(v, s.axis).toFixed(1)}`).join("");
+            const last = s.values.length - 1;
+            const end = s.values[last];
+            const fillId = `${gradientId}-${si}`;
+            return (
+              <g key={s.label}>
+                {animated && !s.dashed && last > 0 && series.length <= 2 && (
+                  <>
+                    <defs>
+                      <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor={s.color} stopOpacity={0.14} />
+                        <stop offset="100%" stopColor={s.color} stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <path d={`${d}L${x(last)},${pad.top + innerH}L${x(0)},${pad.top + innerH}Z`} fill={`url(#${fillId})`} />
+                  </>
+                )}
+                <path
+                  d={d}
+                  fill="none"
+                  stroke={s.color}
+                  strokeWidth={2}
+                  strokeDasharray={s.dashed ? "5 4" : undefined}
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                />
+                {animated && end !== undefined && (
+                  <circle cx={x(last)} cy={y(end, s.axis)} r={3.5} fill={s.color} stroke="var(--surface)" strokeWidth={1.5} />
+                )}
+              </g>
+            );
+          })}
+        </g>
         {hover !== null && (
           <g>
             <line x1={x(hover)} x2={x(hover)} y1={pad.top} y2={pad.top + innerH} stroke="var(--muted)" strokeOpacity={0.5} />
@@ -198,7 +231,7 @@ export function LineChart({
   );
 }
 
-export type BarSeries = { label: string; color: string; values: number[] };
+export type BarSeries = { label: string; color: string; values: number[]; /** Per-bar override of `color`. */ colors?: string[] };
 
 /** Grouped vertical bars per category; handles negative values around a zero line. */
 export function BarChart({
@@ -208,7 +241,9 @@ export function BarChart({
   format = (v) => v.toFixed(0),
   highlight,
   label,
+  animated = false,
 }: {
+  animated?: boolean;
   categories: string[];
   series: BarSeries[];
   height?: number;
@@ -269,9 +304,12 @@ export function BarChart({
                     y={top}
                     width={barW - 1}
                     height={Math.max(1, Math.abs(y(v) - y(0)))}
-                    rx={1.5}
-                    fill={s.color}
+                    rx={animated ? Math.min(3, (barW - 1) / 2) : 1.5}
+                    fill={s.colors?.[ci] ?? s.color}
                     fillOpacity={hover === null || active ? 0.9 : 0.55}
+                    className={animated ? "grow-y transition-[fill-opacity] duration-200" : undefined}
+                    data-negative={v < 0 ? "" : undefined}
+                    style={animated ? ({ "--delay": `${150 + (ci / categories.length) * 450}ms` } as CSSProperties) : undefined}
                   />
                 );
               })}
@@ -294,7 +332,7 @@ export function BarChart({
           x={pad.left + hover * group + group / 2}
           width={width}
           title={categories[hover] === highlight ? `${categories[hover]} (ATM)` : categories[hover]}
-          rows={series.map((s) => ({ label: s.label, color: s.color, value: format(s.values[hover] ?? 0) }))}
+          rows={series.map((s) => ({ label: s.label, color: s.colors?.[hover] ?? s.color, value: format(s.values[hover] ?? 0) }))}
         />
       )}
     </div>

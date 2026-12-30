@@ -18,6 +18,7 @@ type AuthContextValue = {
   login: (input: api.LoginInput) => Promise<void>;
   register: (input: api.RegisterInput) => Promise<void>;
   logout: () => Promise<void>;
+  updateProfile: (input: api.UpdateProfileInput) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -72,13 +73,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(timer);
   }, [state.status, state.expiresIn, state.issuedAt, applySession, restoreSession]);
 
+  const applyUser = useCallback((user: api.User) => {
+    setState((prev) => (prev.user?.id === user.id ? { ...prev, user } : prev));
+  }, []);
+
   // Keep login/logout in sync across browser tabs.
   useEffect(() => {
     if (typeof BroadcastChannel === "undefined") return;
     const channel = new BroadcastChannel(TAB_CHANNEL);
     channelRef.current = channel;
-    channel.onmessage = (event: MessageEvent<"login" | "logout">) => {
-      if (event.data === "logout") {
+    channel.onmessage = (event: MessageEvent<"login" | "logout" | "profile">) => {
+      if (event.data === "profile") {
+        api.getMe().then(({ user }) => applyUser(user), () => {});
+      } else if (event.data === "logout") {
         api.clearSession();
         applySession(null);
       } else if (event.data === "login") {
@@ -89,7 +96,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       channel.close();
       channelRef.current = null;
     };
-  }, [applySession, restoreSession]);
+  }, [applySession, applyUser, restoreSession]);
+
+  const updateProfile = useCallback(
+    async (input: api.UpdateProfileInput) => {
+      applyUser((await api.updateProfile(input)).user);
+      channelRef.current?.postMessage("profile");
+    },
+    [applyUser],
+  );
 
   const login = useCallback(
     async (input: api.LoginInput) => {
@@ -114,7 +129,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [applySession]);
 
   return (
-    <AuthContext value={{ status: state.status, user: state.user, login, register, logout }}>
+    <AuthContext value={{ status: state.status, user: state.user, login, register, logout, updateProfile }}>
       {children}
     </AuthContext>
   );

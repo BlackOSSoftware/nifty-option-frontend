@@ -36,6 +36,7 @@ export type OptionChainData = Meta & {
 export type FuturesData = Meta & {
   window: MarketWindow;
   baseTime: string;
+  expiry?: string | null;
   spot: number;
   latest: { price: number; oi: number; dayVolume: number; basis: number };
   change: { price: number; pricePct: number; oi: number; oiPct: number; volume: number; buildup: FuturesBuildup };
@@ -98,6 +99,7 @@ export type HighestOiData = Meta & { window: MarketWindow; spot: number; expiry:
 export type GlobalIndicator = {
   symbol: string;
   name: string;
+  provider?: string | null;
   kind: "price" | "value";
   bias: 1 | -1;
   value: number;
@@ -117,6 +119,7 @@ export type GlobalData = Meta & {
   sentiment: "positive" | "negative" | "mixed";
   impact: string;
   indicators: GlobalIndicator[];
+  unavailable?: string[];
 };
 
 export type Decision = "BUY_CE" | "BUY_PE" | "NO_TRADE";

@@ -7,6 +7,7 @@ import type { MarketWindow } from "@/lib/market";
 const OPEN_MARKET_POLL_MS = 15_000;
 const CLOSED_MARKET_POLL_MS = 120_000;
 const ERROR_RETRY_MS = 30_000;
+const LOADING_RETRY_MS = 3_000;
 
 type State<T> = { data: T | null; error: ApiError | null; refreshing: boolean };
 
@@ -40,7 +41,12 @@ export function useMarketData<T extends { marketOpen: boolean }>(fetcher: (windo
         },
         (err: unknown) => {
           if (cancelled) return;
-          setState((prev) => ({ data: prev.data, error: toApiError(err), refreshing: false }));
+          const error = toApiError(err);
+          if (error.code === "MARKET_DATA_LOADING") {
+            schedule(LOADING_RETRY_MS);
+            return;
+          }
+          setState((prev) => ({ data: prev.data, error, refreshing: false }));
           schedule(ERROR_RETRY_MS);
         },
       );
