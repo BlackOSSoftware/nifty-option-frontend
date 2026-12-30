@@ -1,9 +1,9 @@
 "use client";
 
-import { House, LayoutGrid, UserRound, X, type LucideIcon } from "lucide-react";
+import { House, LayoutGrid, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ANALYSIS_SECTIONS } from "@/components/market/sections";
 
 type Item = { href: string; label: string; icon: LucideIcon };
@@ -18,10 +18,6 @@ const CENTER = section("/signals");
 const RIGHT: Item[] = [section("/futures")];
 const PINNED = new Set([...LEFT, CENTER, ...RIGHT].map((i) => i.href));
 const MORE = ANALYSIS_SECTIONS.filter((s) => !PINNED.has(s.href));
-
-// Desktop has room for every page, so it skips the More sheet.
-const DESKTOP_LEFT: Item[] = [LEFT[0], section("/constituents"), LEFT[1], section("/futures")];
-const DESKTOP_RIGHT: Item[] = [section("/greeks"), section("/highest-oi"), section("/global"), { href: "/settings", label: "Profile", icon: UserRound }];
 
 const focus = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60";
 const isActive = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
@@ -40,30 +36,8 @@ function Tab({ icon: Icon, label, active }: { icon: LucideIcon; label: string; a
 const tabClass = (active: boolean) =>
   `flex h-16 w-full flex-col items-center justify-center gap-0.5 rounded-xl transition-colors ${focus} ${active ? "text-primary" : "text-muted hover:text-foreground"}`;
 
-function CenterTab({ active, desktop }: { active: boolean; desktop?: boolean }) {
-  const Icon = CENTER.icon;
-  return (
-    <li>
-      <Link
-        href={CENTER.href}
-        aria-current={active ? "page" : undefined}
-        className={`group relative flex h-16 flex-col items-center justify-end rounded-xl pb-[9px] ${focus} ${active ? "text-primary" : "text-muted hover:text-foreground"}`}
-      >
-        <span
-          className={`absolute -top-5 grid size-13 place-items-center rounded-full border-4 bg-gradient-to-br from-violet-500 to-indigo-600 text-white shadow-md shadow-violet-500/20 transition-transform group-hover:-translate-y-0.5 group-active:scale-95 motion-reduce:transition-none ${
-            desktop ? "border-surface" : "border-background"
-          }`}
-        >
-          <Icon className={`size-5 ${active ? "fill-current" : ""}`} aria-hidden />
-        </span>
-        <span className="text-[11px] font-medium">{CENTER.label}</span>
-      </Link>
-    </li>
-  );
-}
-
-/** Bottom navigation: a full dock on desktop, five tabs plus a More sheet below lg. `renderFooter` fills the bottom of that sheet. */
-export function BottomNav({ renderFooter }: { renderFooter: (close: () => void) => ReactNode }) {
+/** Quick navigation for mobile and tablet. Hidden on desktop, where the sidebar is always visible. */
+export function BottomNav() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -103,25 +77,29 @@ export function BottomNav({ renderFooter }: { renderFooter: (close: () => void) 
     );
   };
 
+  const CenterIcon = CENTER.icon;
   const centerActive = isActive(pathname, CENTER.href);
 
   return (
     <>
-      <nav aria-label="Bottom navigation" className="pointer-events-none fixed bottom-4 left-64 right-0 z-30 hidden px-4 lg:block">
-        <ul className="pointer-events-auto mx-auto grid max-w-3xl grid-cols-9 rounded-2xl border border-border bg-surface/95 px-2 shadow-lg shadow-black/20 backdrop-blur">
-          {DESKTOP_LEFT.map(link)}
-          <CenterTab active={centerActive} desktop />
-          {DESKTOP_RIGHT.map(link)}
-        </ul>
-      </nav>
-
       <nav
         aria-label="Bottom navigation"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.35)] backdrop-blur lg:hidden"
       >
         <ul className="mx-auto grid max-w-lg grid-cols-5 px-1">
           {LEFT.map(link)}
-          <CenterTab active={centerActive} />
+          <li>
+            <Link
+              href={CENTER.href}
+              aria-current={centerActive ? "page" : undefined}
+              className={`group relative flex h-16 flex-col items-center justify-end rounded-xl pb-[9px] ${focus} ${centerActive ? "text-primary" : "text-muted hover:text-foreground"}`}
+            >
+              <span className="absolute -top-5 grid size-13 place-items-center rounded-full border-4 border-background bg-gradient-to-br from-violet-500 to-indigo-600 text-white shadow-md shadow-violet-500/20 transition-transform group-active:scale-95 motion-reduce:transition-none">
+                <CenterIcon className={`size-5 ${centerActive ? "fill-current" : ""}`} aria-hidden />
+              </span>
+              <span className="text-[11px] font-medium">{CENTER.label}</span>
+            </Link>
+          </li>
           {RIGHT.map(link)}
           <li className="min-w-0">
             <button
@@ -189,7 +167,6 @@ export function BottomNav({ renderFooter }: { renderFooter: (close: () => void) 
               );
             })}
           </ul>
-          {renderFooter(close)}
         </div>
       </div>
     </>
