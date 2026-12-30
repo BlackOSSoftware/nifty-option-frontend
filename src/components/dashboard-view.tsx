@@ -62,9 +62,9 @@ export function DashboardView() {
             Options analysis
           </p>
           <h1 className="text-shine pb-1 text-2xl font-semibold tracking-tight drop-shadow-[0_0_18px_rgba(139,92,246,0.4)] [--shine-base:#ece9f5] [--shine-highlight:#a78bfa] light:drop-shadow-none light:[--shine-base:#151129] light:[--shine-highlight:#8b5cf6] sm:text-3xl lg:text-4xl">
-            Welcome, {firstName}
+            Welcome, User
           </h1>
-          <p classNamUehrne text-sm [animation-delay:0.6s] [--shine-base:#94a3b8] [--shine-highlight:#ffffff] light:[--shine-base:#4b4565] light:[--shine-highlight:#7c3aed] sm:text-base">
+          <p className="text-shine text-sm [animation-delay:0.6s] [--shine-base:#94a3b8] [--shine-highlight:#ffffff] light:[--shine-base:#4b4565] light:[--shine-highlight:#7c3aed] sm:text-base">
             Option chain OI, futures buildup and Greeks for NIFTY, in one place.
           </p>
         </div>
