@@ -43,7 +43,9 @@ async function request<T>(path: string, { method = "GET", body, auth = false }: 
 
   let res: Response;
   try {
-    res = await fetch(`${API_URL}${path}`, {
+    // Auth goes through the same-origin rewrite in next.config.ts so the refresh cookie is kept.
+    const base = path.startsWith("/api/auth/") ? "" : API_URL;
+    res = await fetch(`${base}${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),

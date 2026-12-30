@@ -43,6 +43,11 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
+  // Serve auth from the frontend's own origin so the session cookie is first-party,
+  // even when the backend is hosted on a different domain.
+  async rewrites() {
+    return [{ source: "/api/auth/:path*", destination: `${apiOrigin}/api/auth/:path*` }];
+  },
   async redirects() {
     return [{ source: "/", destination: "/dashboard", permanent: false }];
   },
